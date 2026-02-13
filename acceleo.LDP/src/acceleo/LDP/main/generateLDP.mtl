@@ -1,0 +1,149 @@
+[comment encoding = UTF-8 /]
+[module generateLDP('http://LDP/1.0')]
+
+
+[template public generateModelBaseS(aProcessus : Processus)]
+[comment @main/]
+[file (aProcessus.debut.reference.nom.concat('Process.java'), false, 'UTF-8')]
+package generate;
+
+public class [aProcessus.debut.reference.nom.concat('Process')/] {
+[for (f : Fourche | aProcessus.fourches)]
+[for (branche : Activite | f.activitesSortantes)]
+[for (action : Action | branche.actions)]
+[generateStaticField(action)/]
+[/for]
+[/for]
+[/for]
+
+    public static void main(String argv['[]'/]) {
+[let firstAct : Activite = aProcessus.debut.reference]
+[generateActiviteChain(firstAct, aProcessus)/]
+[/let]
+    }
+}
+[/file]
+[/template]
+
+
+[template public generateStaticField(action : Action)]
+[/template]
+
+[template public generateStaticField(action : InitVariable)]
+    static [action.type/] [action.variable.nom/];
+[/template]
+
+[template public generateStaticField(action : InstantiationObjet)]
+    static [action.nomClasse/] [action.variable.nom/];
+[/template]
+
+
+[template public generateActiviteChain(act : Activite, proc : Processus)]
+        // --- Activité : [act.nom/] ---
+[for (action : Action | act.actions)]
+[generateAction(action)/]
+[/for]
+[if (proc.fourches->select(f | f.activiteEntrante = act)->size() > 0)]
+[let fourche : Fourche = proc.fourches->select(f | f.activiteEntrante = act)->first()]
+[generateFourche(fourche, proc)/]
+[/let]
+[elseif (act.suivante <> null)]
+[generateActiviteChain(act.suivante, proc)/]
+[/if]
+[/template]
+
+
+[template public generateFourche(fourche : Fourche, proc : Processus)]
+
+        // --- FORK ---
+[for (branche : Activite | fourche.activitesSortantes)]
+        Thread thread_[branche.nom/] = new Thread(() -> {
+[generateBrancheParallele(branche, proc)/]
+        });
+[/for]
+
+[for (branche : Activite | fourche.activitesSortantes)]
+        thread_[branche.nom/].start();
+[/for]
+[let jonctions : OrderedSet(Jonction) = proc.jonctions->select(j | j.activitesEntrantes->includesAll(fourche.activitesSortantes) or fourche.activitesSortantes->includesAll(j.activitesEntrantes))]
+[if (jonctions->size() > 0)]
+[let jonction : Jonction = jonctions->first()]
+[generateJonction(jonction, fourche, proc)/]
+[/let]
+[/if]
+[/let]
+[/template]
+
+
+[template public generateBrancheParallele(act : Activite, proc : Processus)]
+            // --- Activité (thread) : [act.nom/] ---
+[for (action : Action | act.actions)]
+[generateActionThread(action)/]
+[/for]
+[if (act.suivante <> null and proc.jonctions->select(j | j.activitesEntrantes->includes(act))->size() = 0)]
+[generateBrancheParallele(act.suivante, proc)/]
+[/if]
+[/template]
+
+
+[template public generateJonction(jonction : Jonction, fourche : Fourche, proc : Processus)]
+
+        // --- JOIN ---
+        try {
+[for (branche : Activite | fourche.activitesSortantes)]
+            thread_[branche.nom/].join();
+[/for]
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+[if (jonction.activiteSortante <> null)]
+
+[generateActiviteChain(jonction.activiteSortante, proc)/]
+[/if]
+[/template]
+
+
+[template public generateAction(action : Action)]
+[/template]
+
+[template public generateAction(action : InitVariable)]
+[if (action.valeurInitiale <> null and action.valeurInitiale.size() > 0)]
+        [action.type/] [action.variable.nom/] = [action.valeurInitiale/];
+[else]
+        [action.type/] [action.variable.nom/];
+[/if]
+[/template]
+
+[template public generateAction(action : InstantiationObjet)]
+        [action.nomClasse/] [action.variable.nom/] = new [action.nomClasse/]();
+[/template]
+
+[template public generateAction(action : AppelMethode)]
+[if (action.variableRetour <> null)]
+        [action.variableRetour.nom/] = [action.objetCible.nom/].[action.nomMethode/]([for (p : Variable | action.parametres) separator(', ')][p.nom/][/for]);
+[else]
+        [action.objetCible.nom/].[action.nomMethode/]([for (p : Variable | action.parametres) separator(', ')][p.nom/][/for]);
+[/if]
+[/template]
+
+
+[template public generateActionThread(action : Action)]
+[/template]
+
+[template public generateActionThread(action : InitVariable)]
+[if (action.valeurInitiale <> null and action.valeurInitiale.size() > 0)]
+            [action.variable.nom/] = [action.valeurInitiale/];
+[/if]
+[/template]
+
+[template public generateActionThread(action : InstantiationObjet)]
+            [action.variable.nom/] = new [action.nomClasse/]();
+[/template]
+
+[template public generateActionThread(action : AppelMethode)]
+[if (action.variableRetour <> null)]
+            [action.variableRetour.nom/] = [action.objetCible.nom/].[action.nomMethode/]([for (p : Variable | action.parametres) separator(', ')][p.nom/][/for]);
+[else]
+            [action.objetCible.nom/].[action.nomMethode/]([for (p : Variable | action.parametres) separator(', ')][p.nom/][/for]);
+[/if]
+[/template]

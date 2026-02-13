@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LDP:Processus xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:LDP="http://LDP/1.0" xsi:schemaLocation="http://LDP/1.0 ../metamodels/LDP.ecore">
+  <activites nom="init">
+    <actions xsi:type="LDP:InitVariable" type="int" valeurInitiale="6">
+      <variable nom="n"/>
+    </actions>
+    <actions xsi:type="LDP:InitVariable" type="int" valeurInitiale="3">
+      <variable nom="puiss"/>
+    </actions>
+    <actions xsi:type="LDP:InitVariable" type="int" valeurInitiale="100">
+      <variable nom="x"/>
+    </actions>
+    <actions xsi:type="LDP:InstantiationObjet" nomClasse="Calcul">
+      <variable nom="calc"/>
+    </actions>
+    <actions xsi:type="LDP:InstantiationObjet" nomClasse="Logger">
+      <variable nom="log"/>
+    </actions>
+  </activites>
+  <activites nom="fact" precedente="//@activites.0">
+    <actions xsi:type="LDP:InitVariable" type="int">
+      <variable nom="resFact"/>
+    </actions>
+    <actions xsi:type="LDP:AppelMethode" nomMethode="factorial"
+        objetCible="//@activites.0/@actions.3/@variable"
+        variableRetour="//@activites.1/@actions.0/@variable"
+        parametres="//@activites.0/@actions.0/@variable"/>
+  </activites>
+  <activites nom="sqrt" precedente="//@activites.1">
+    <actions xsi:type="LDP:InitVariable" type="int">
+      <variable nom="resSqrt"/>
+    </actions>
+    <actions xsi:type="LDP:AppelMethode" nomMethode="sqrt"
+        objetCible="//@activites.0/@actions.3/@variable"
+        variableRetour="//@activites.2/@actions.0/@variable"
+        parametres="//@activites.1/@actions.0/@variable"/>
+  </activites>
+  <activites nom="pow" precedente="//@activites.2">
+    <actions xsi:type="LDP:InitVariable" type="int">
+      <variable nom="resPower"/>
+    </actions>
+    <actions xsi:type="LDP:AppelMethode" nomMethode="power"
+        objetCible="//@activites.0/@actions.3/@variable"
+        variableRetour="//@activites.3/@actions.0/@variable"
+        parametres="//@activites.2/@actions.0/@variable //@activites.0/@actions.1/@variable"/>
+  </activites>
+  <activites nom="div" precedente="//@activites.3">
+    <actions xsi:type="LDP:InitVariable" type="int">
+      <variable nom="resDiv"/>
+    </actions>
+    <actions xsi:type="LDP:AppelMethode" nomMethode="division"
+        objetCible="//@activites.0/@actions.3/@variable"
+        variableRetour="//@activites.4/@actions.0/@variable"
+        parametres="//@activites.3/@actions.0/@variable //@activites.0/@actions.2/@variable"/>
+    <actions xsi:type="LDP:AppelMethode" nomMethode="printValue"
+        objetCible="//@activites.0/@actions.4/@variable"
+        parametres="//@activites.4/@actions.0/@variable"/>
+  </activites>
+  <debut reference="//@activites.0"/>
+  <fin reference="//@activites.4"/>
+</LDP:Processus>
